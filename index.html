@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
+    <title>Study Curator | Pro Statistics</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+        :root {
+            --bg-color: #F8F9FB;
+            --primary-blue: #0066CC;
+            --text-main: #1A1A1A;
+            --text-sub: #8E8E93;
+            --card-bg: #FFFFFF;
+            --input-bg: #F2F2F7;
+            --border-color: #E5E5EA;
+            --danger-red: #FF3B30;
+        }
+
+        * { box-sizing: border-box; font-family: 'Inter', -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background-color: #E0E0E0; margin: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; overflow: hidden; }
+
+        .app-container {
+            width: 100%; max-width: 400px; height: 100vh; max-height: 850px;
+            background: var(--bg-color); position: relative; overflow: hidden;
+            display: flex; flex-direction: column; box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        /* [로그인 화면] */
+        #login-screen { text-align: center; padding: 80px 30px 30px; height: 100%; width: 100%; display: flex; flex-direction: column; align-items: center; }
+        .logo-box { width: 64px; height: 64px; background: var(--primary-blue); border-radius: 18px; margin: 0 auto 30px; display: flex; align-items: center; justify-content: center; }
+        .login-input { width: 100%; padding: 20px; border-radius: 16px; border: none; background: var(--input-bg); margin-bottom: 15px; font-size: 16px; outline: none; }
+        .btn-login { width: 100%; padding: 20px; background: var(--primary-blue); color: white; border: none; border-radius: 40px; font-weight: 600; font-size: 16px; cursor: pointer; }
+
+        /* [메인 앱 화면] */
+        #app-screen { display: none; flex-direction: column; height: 100%; width: 100%; }
+        .btn-logout { position: absolute; top: 30px; right: 20px; background: none; border: none; color: var(--text-sub); font-size: 12px; font-weight: 700; cursor: pointer; z-index: 10; padding: 5px; }
+
+        .screen-content { flex: 1; overflow-y: auto; padding: 30px 20px 120px; display: none; }
+        .screen-content.active { display: block; }
+        .section-label { color: var(--primary-blue); font-size: 11px; font-weight: 800; text-transform: uppercase; margin-bottom: 8px; letter-spacing: 0.5px; }
+        .main-title { font-size: 28px; font-weight: 800; margin: 0 0 25px; }
+
+        /* [통계 & 카드] */
+        .stats-summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 15px; }
+        .summary-box { background: #EEF4FF; padding: 15px; border-radius: 18px; border: 1px solid #DCE8FF; }
+        .summary-label { font-size: 10px; color: var(--primary-blue); font-weight: 800; margin-bottom: 4px; }
+        .summary-val { font-size: 16px; font-weight: 800; color: var(--text-main); }
+        .focus-card { background: white; border-radius: 24px; padding: 24px; margin-bottom: 25px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); }
+        .hours-val { font-size: 44px; font-weight: 800; display: flex; align-items: baseline; gap: 8px; }
+        .hours-val span { font-size: 14px; color: var(--text-sub); font-weight: 500; }
+        .progress-track { width: 100%; height: 8px; background: #EEE; border-radius: 4px; margin: 15px 0; overflow: hidden; }
+        .progress-fill { height: 100%; background: var(--primary-blue); width: 0%; transition: width 0.5s ease; }
+        .goal-info-wrapper { display: flex; align-items: center; justify-content: space-between; }
+        .goal-text { font-size: 13px; color: var(--text-sub); margin: 0; font-weight: 500; }
+        .btn-set-goal { background: #F2F2F7; border: none; color: var(--primary-blue); font-size: 11px; font-weight: 700; cursor: pointer; padding: 4px 8px; border-radius: 6px; }
+
+        /* [달력] */
+        .cal-header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding: 0 5px; }
+        .cal-month-title { font-size: 18px; font-weight: 800; color: var(--text-main); }
+        .cal-wrapper { background: white; border-radius: 20px; padding: 15px; margin-bottom: 20px; }
+        .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
+        .cal-day { font-size: 10px; font-weight: 700; color: #CCC; margin-bottom: 12px; }
+        .cal-date { aspect-ratio: 0.8; font-size: 13px; font-weight: 500; display: flex; flex-direction: column; align-items: center; padding-top: 5px; border-radius: 10px; cursor: pointer; position: relative; }
+        .cal-date.today { background: #F0F6FF; border: 1px solid #D6E8FF; color: var(--primary-blue); font-weight: 700; }
+        .plan-dot { width: 4px; height: 4px; background: var(--primary-blue); border-radius: 50%; margin-top: 4px; }
+
+        /* [리스트 아이템] */
+        .monthly-history-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+        .history-item { background: white; padding: 15px 20px; border-radius: 18px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 8px rgba(0,0,0,0.02); }
+        .history-month { font-weight: 700; font-size: 14px; color: var(--text-main); }
+        .history-time { font-weight: 800; font-size: 15px; color: var(--primary-blue); }
+
+        /* [타이머] */
+        .btn-add-subject { background: var(--primary-blue); color: white; border: none; padding: 10px 16px; border-radius: 12px; font-weight: 600; font-size: 13px; cursor: pointer; }
+        .timer-card { background: white; border-radius: 24px; padding: 20px; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; position: relative; }
+        .time-text { font-size: 24px; font-weight: 800; color: var(--primary-blue); }
+        .control-btn { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; background: #F2F2F7; }
+        .delete-btn { width: 24px; height: 24px; border-radius: 50%; background: #FFE5E5; color: var(--danger-red); border: none; position: absolute; top: 15px; right: 15px; cursor: pointer; }
+
+        /* [네비게이션] */
+        .bottom-nav { position: absolute; bottom: 0; width: 100%; background: white; display: flex; justify-content: space-around; padding: 12px 0 30px; border-top: 1px solid #EEE; z-index: 100; }
+        .nav-item { flex: 1; text-align: center; color: #BDBDBD; font-size: 10px; font-weight: 700; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+        .nav-item.active { color: var(--primary-blue); }
+        .nav-item svg { width: 24px; height: 24px; fill: currentColor; }
+
+        /* [강력한 모달 수정본] */
+        #modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.4);
+            z-index: 2000;
+            justify-content: center;
+            align-items: flex-start; /* 하단이 아닌 상단 정렬로 변경하여 키보드 회피 */
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .modal-content {
+            background: white;
+            width: 100%;
+            max-width: 360px;
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            margin-top: 40px; /* 상단 여백 부여 */
+            display: none;
+            animation: modalFadeIn 0.3s ease-out;
+        }
+
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .modal-input {
+            width: 100%;
+            padding: 16px;
+            background: var(--input-bg);
+            border: 2px solid transparent;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            font-size: 16px;
+            outline: none;
+        }
+        
+        .modal-input:focus {
+            border-color: var(--primary-blue);
+            background: white;
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div id="login-screen">
+        <div class="logo-box">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="white"><path d="M12 3L1 9L12 15L21 10.09V17H23V9M5 13.18V17.18L12 21L19 17.18V13.18L12 17L5 13.18Z"/></svg>
+        </div>
+        <h1 style="font-size: 32px; margin-bottom: 8px; color: var(--text-main);">Study Curator</h1>
+        <p style="color: var(--text-sub); margin-bottom: 40px; font-weight: 500;">프로 에디션</p>
+        <input type="text" id="user-id" class="login-input" placeholder="아이디 입력">
+        <button class="btn-login" onclick="login()">접속하기 &rarr;</button>
+    </div>
+
+    <div id="app-screen">
+        <button class="btn-logout" onclick="logout()">로그아웃</button>
+        
+        <div id="screen-calendar" class="screen-content active">
+            <div class="section-label">집중도 현황</div>
+            <div class="main-title">오늘의 학습량</div>
+            <div class="stats-summary-grid">
+                <div class="summary-box"><div class="summary-label">이번 달 총 공부</div><div class="summary-val" id="month-total-val">0시간 0분</div></div>
+                <div class="summary-box"><div class="summary-label">일평균 공부</div><div class="summary-val" id="month-avg-val">0시간</div></div>
+            </div>
+            <div class="focus-card">
+                <div class="hours-val" id="total-hrs-display">0 <span>시간</span></div>
+                <div class="progress-track"><div class="progress-fill" id="total-progress-bar"></div></div>
+                <div class="goal-info-wrapper">
+                    <p class="goal-text" id="goal-status-text">목표를 설정해주세요.</p>
+                    <button class="btn-set-goal" onclick="openGoalModal()">설정</button>
+                </div>
+            </div>
+            <div class="cal-month-title" id="calendar-title" style="margin-bottom:15px;">2026년 4월</div>
+            <div class="cal-wrapper"><div class="cal-grid" id="calendar-grid"></div></div>
+            <div class="section-label" style="margin-top: 20px;">Ranking</div>
+            <div class="monthly-history-list" id="user-ranking-list"></div>
+        </div>
+
+        <div id="screen-timers" class="screen-content">
+            <div class="section-label">집중 세션</div>
+            <h1 class="main-title">활성 타이머</h1>
+            <div class="stat-box" style="background:white; padding:20px; border-radius:24px; text-align:center; margin-bottom:20px;">
+                <div class="stat-label">오늘 총 학습 시간</div>
+                <div class="stat-val" id="daily-total-time" style="font-size:32px;">00:00:00</div>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+                <h3 style="margin:0;">과목별 타이머</h3>
+                <button class="btn-add-subject" onclick="openTimerModal()">+ 추가</button>
+            </div>
+            <div id="timer-list"></div>
+        </div>
+
+        <div class="bottom-nav">
+            <div class="nav-item active" id="nav-calendar" onclick="switchScreen('calendar')"><svg viewBox="0 0 24 24"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/></svg>달력</div>
+            <div class="nav-item" id="nav-timers" onclick="switchScreen('timers')"><svg viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>타이머</div>
+        </div>
+
+        <div id="modal-overlay" onclick="if(event.target==this) closeModal()">
+            <div class="modal-content" id="plan-modal">
+                <h3 id="plan-date-title" style="margin:0 0 15px 0;">학습 계획</h3>
+                <div id="plan-items-list" style="margin-bottom: 20px; max-height:150px; overflow-y:auto; border-bottom:1px solid #eee;"></div>
+                <input type="text" id="new-plan-input" class="modal-input" placeholder="목표 입력">
+                <button class="btn-login" style="padding:15px; border-radius:12px;" onclick="addPlan()">목표 추가</button>
+            </div>
+            <div class="modal-content" id="timer-modal">
+                <h3 style="margin:0 0 15px 0;">새 과목</h3>
+                <input type="text" id="timer-name-input" class="modal-input" placeholder="과목명 (예: 수학)">
+                <input type="text" id="timer-sub-input" class="modal-input" placeholder="상세 내용">
+                <button class="btn-login" style="padding:15px; border-radius:12px;" onclick="addTimer()">생성하기</button>
+            </div>
+            <div class="modal-content" id="goal-modal">
+                <h3 style="margin:0 0 15px 0;">일일 목표 시간</h3>
+                <input type="number" id="goal-hour-input" class="modal-input" placeholder="시간 입력 (단위: h)">
+                <button class="btn-login" style="padding:15px; border-radius:12px;" onclick="setDailyGoal()">저장</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentUser = null;
+    let db = {};
+    let appState = { timers: [], plans: {}, dailyGoal: 4, history: {}, selectedDayKey: null };
+
+    const today = new Date();
+    const currYear = today.getFullYear();
+    const currMonth = today.getMonth();
+
+    function login() {
+        const id = document.getElementById('user-id').value.trim();
+        if(!id) return;
+        currentUser = id;
+        localStorage.setItem('sc_user', currentUser);
+        loadData();
+        document.getElementById('login-screen').style.display = 'none';
+        document.getElementById('app-screen').style.display = 'flex';
+        renderAll();
+    }
+
+    function logout() {
+        localStorage.removeItem('sc_user');
+        location.reload();
+    }
+
+    function loadData() {
+        const saved = localStorage.getItem('sc_db_pro_v3');
+        db = saved ? JSON.parse(saved) : {};
+        if(!db[currentUser]) db[currentUser] = { timers: [], plans: {}, dailyGoal: 4, history: {} };
+        appState = { ...appState, ...db[currentUser] };
+    }
+
+    function saveData() {
+        if(!currentUser) return;
+        const todayKey = `${currYear}-${String(currMonth+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+        appState.history[todayKey] = appState.timers.reduce((a,c) => a+c.time, 0);
+        db[currentUser] = appState;
+        localStorage.setItem('sc_db_pro_v3', JSON.stringify(db));
+    }
+
+    function renderCalendar() {
+        const grid = document.getElementById('calendar-grid');
+        grid.innerHTML = ['일','월','화','수','목','금','토'].map(d => `<div class="cal-day">${d}</div>`).join('');
+        const firstDay = new Date(currYear, currMonth, 1).getDay();
+        const lastDate = new Date(currYear, currMonth + 1, 0).getDate();
+
+        for(let i=0; i<firstDay; i++) grid.appendChild(document.createElement('div'));
+        for(let d=1; d<=lastDate; d++) {
+            const dateKey = `${currYear}-${String(currMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+            const cell = document.createElement('div');
+            cell.className = `cal-date ${d===today.getDate()?'today':''}`;
+            cell.innerHTML = `<div>${d}</div>${appState.plans[dateKey]?.length?'<div class="plan-dot"></div>':''}`;
+            cell.onclick = () => openPlanModal(dateKey);
+            grid.appendChild(cell);
+        }
+    }
+
+    function openPlanModal(dateKey) {
+        appState.selectedDayKey = dateKey;
+        document.getElementById('plan-date-title').innerText = dateKey + " 계획";
+        renderPlanList();
+        showModal('plan-modal');
+    }
+
+    function renderPlanList() {
+        const list = document.getElementById('plan-items-list');
+        const plans = appState.plans[appState.selectedDayKey] || [];
+        list.innerHTML = plans.map((p, i) => `<div style="display:flex; justify-content:space-between; margin-bottom:8px;"><span>${p}</span><span style="color:red;" onclick="deletePlan(${i})">삭제</span></div>`).join('') || '계획이 없습니다.';
+    }
+
+    function addPlan() {
+        const input = document.getElementById('new-plan-input');
+        if(!input.value) return;
+        if(!appState.plans[appState.selectedDayKey]) appState.plans[appState.selectedDayKey] = [];
+        appState.plans[appState.selectedDayKey].push(input.value);
+        input.value = ''; saveData(); renderPlanList(); renderCalendar();
+    }
+
+    function deletePlan(i) {
+        appState.plans[appState.selectedDayKey].splice(i, 1);
+        saveData(); renderPlanList(); renderCalendar();
+    }
+
+    function showModal(id) {
+        const overlay = document.getElementById('modal-overlay');
+        overlay.style.display = 'flex';
+        document.querySelectorAll('.modal-content').forEach(m => m.style.display = 'none');
+        document.getElementById(id).style.display = 'block';
+        
+        // 입력창 클릭 시 화면 강제 스크롤 방지 및 위치 최적화
+        const inputs = document.getElementById(id).querySelectorAll('input');
+        inputs.forEach(input => {
+            input.addEventListener('focus', () => {
+                // 키보드가 올라올 때 여백을 더 확보
+                overlay.style.paddingBottom = '300px'; 
+            });
+            input.addEventListener('blur', () => {
+                overlay.style.paddingBottom = '20px';
+            });
+        });
+    }
+
+    function closeModal() {
+        document.getElementById('modal-overlay').style.display = 'none';
+    }
+
+    function switchScreen(id) {
+        document.querySelectorAll('.screen-content').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        document.getElementById('screen-'+id).classList.add('active');
+        document.getElementById('nav-'+id).classList.add('active');
+        renderAll();
+    }
+
+    function formatTime(s) {
+        const h = Math.floor(s/3600).toString().padStart(2,'0');
+        const m = Math.floor((s%3600)/60).toString().padStart(2,'0');
+        const sc = (s%60).toString().padStart(2,'0');
+        return `${h}:${m}:${sc}`;
+    }
+
+    function renderTimers() {
+        const list = document.getElementById('timer-list');
+        list.innerHTML = appState.timers.map(t => `
+            <div class="timer-card">
+                <button class="delete-btn" onclick="deleteTimer(${t.id})">×</button>
+                <div><h4>${t.title}</h4><div class="time-text">${formatTime(t.time)}</div></div>
+                <div class="control-btn" onclick="toggleTimer(${t.id})">${t.status==='running'?'⏸':'▶'}</div>
+            </div>
+        `).join('');
+        document.getElementById('daily-total-time').innerText = formatTime(appState.timers.reduce((a,c)=>a+c.time, 0));
+    }
+
+    function toggleTimer(id) {
+        const t = appState.timers.find(x => x.id === id);
+        t.status = t.status === 'running' ? 'paused' : 'running';
+        saveData(); renderTimers();
+    }
+
+    function deleteTimer(id) {
+        appState.timers = appState.timers.filter(t => t.id !== id);
+        saveData(); renderTimers();
+    }
+
+    function openTimerModal() { showModal('timer-modal'); }
+    function addTimer() {
+        const name = document.getElementById('timer-name-input').value;
+        if(!name) return;
+        appState.timers.push({ id: Date.now(), title: name, time: 0, status: 'paused' });
+        document.getElementById('timer-name-input').value = '';
+        saveData(); closeModal(); renderTimers();
+    }
+
+    function openGoalModal() { showModal('goal-modal'); }
+    function setDailyGoal() {
+        appState.dailyGoal = document.getElementById('goal-hour-input').value || 4;
+        saveData(); closeModal(); updateStats();
+    }
+
+    function updateStats() {
+        const totalSec = appState.timers.reduce((a,c) => a+c.time, 0);
+        const hrs = Math.floor(totalSec / 3600);
+        document.getElementById('total-hrs-display').innerHTML = `${hrs} <span>시간</span>`;
+        const per = Math.min((totalSec / (appState.dailyGoal * 3600)) * 100, 100);
+        document.getElementById('total-progress-bar').style.width = per + '%';
+        document.getElementById('goal-status-text').innerText = `목표(${appState.dailyGoal}h)의 ${per.toFixed(1)}% 달성`;
+    }
+
+    function renderAll() { renderCalendar(); renderTimers(); updateStats(); }
+
+    setInterval(() => {
+        if(!currentUser) return;
+        appState.timers.forEach(t => { if(t.status === 'running') t.time++; });
+        if(appState.timers.some(t => t.status === 'running')) { renderTimers(); updateStats(); saveData(); }
+    }, 1000);
+
+    window.onload = () => {
+        const savedUser = localStorage.getItem('sc_user');
+        if(savedUser) { currentUser = savedUser; loadData(); document.getElementById('login-screen').style.display='none'; document.getElementById('app-screen').style.display='flex'; renderAll(); }
+    }
+</script>
+</body>
+</html>
